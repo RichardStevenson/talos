@@ -184,6 +184,11 @@ type EncryptionKey struct {
 	TPMPCRs []int `yaml:"pcrs,omitempty" protobuf:"7"`
 	// Only for Type == "tpm":
 	TPMPubKeyPCRs []int `yaml:"pubKeyPcrs,omitempty" protobuf:"8"`
+
+	// Only for Type == "tang":
+	TangURL string `yaml:"tangURL,omitempty" protobuf:"9"`
+	// Only for Type == "tang":
+	TangThumbprint string `yaml:"tangThumbprint,omitempty" protobuf:"10"`
 }
 
 // ParameterSpec is a mount parameter.

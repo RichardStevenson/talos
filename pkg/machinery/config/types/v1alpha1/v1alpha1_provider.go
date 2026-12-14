@@ -1668,6 +1668,11 @@ func (e *EncryptionKey) KMS() config.EncryptionKeyKMS {
 	return e.KeyKMS
 }
 
+// Tang implements the config.Provider interface. Tang is configured using a VolumeConfig document.
+func (e *EncryptionKey) Tang() config.EncryptionKeyTang {
+	return nil
+}
+
 // TPM implements the config.Provider interface.
 func (e *EncryptionKey) TPM() config.EncryptionKeyTPM {
 	if e.KeyTPM == nil {

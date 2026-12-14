@@ -55,6 +55,10 @@ func (a volumeConfigSpec) ApplyEncryptionConfig(in config.EncryptionConfig) erro
 		case key.KMS() != nil:
 			out.Encryption.Keys[i].Type = block.EncryptionKeyKMS
 			out.Encryption.Keys[i].KMSEndpoint = key.KMS().Endpoint()
+		case key.Tang() != nil:
+			out.Encryption.Keys[i].Type = block.EncryptionKeyTang
+			out.Encryption.Keys[i].TangURL = key.Tang().URL()
+			out.Encryption.Keys[i].TangThumbprint = key.Tang().Thumbprint()
 		case key.TPM() != nil:
 			out.Encryption.Keys[i].Type = block.EncryptionKeyTPM
 			out.Encryption.Keys[i].TPMCheckSecurebootStatusOnEnroll = key.TPM().CheckSecurebootOnEnroll()

@@ -78,6 +78,26 @@ func TestVolumeConfigMarshalUnmarshal(t *testing.T) {
 			},
 		},
 		{
+			name:     "node-local Tang",
+			filename: "volumeconfig_tang.yaml",
+			cfg: func(*testing.T) *block.VolumeConfigV1Alpha1 {
+				c := block.NewVolumeConfigV1Alpha1()
+				c.MetaName = constants.StatePartitionLabel
+				c.EncryptionSpec = block.EncryptionSpec{
+					EncryptionProvider: blockres.EncryptionProviderLUKS2,
+					EncryptionKeys: []block.EncryptionKey{{
+						KeySlot: 2,
+						KeyTang: &block.EncryptionKeyTang{
+							TangURL:        "https://tang.example.test/keys",
+							TangThumbprint: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+						},
+					}},
+				}
+
+				return c
+			},
+		},
+		{
 			name:     "state",
 			filename: "volumeconfig_state.yaml",
 			cfg: func(t *testing.T) *block.VolumeConfigV1Alpha1 {

@@ -12,6 +12,7 @@ import (
 	"github.com/siderolabs/go-pointer"
 
 	"github.com/siderolabs/talos/pkg/machinery/config/config"
+	"github.com/siderolabs/talos/pkg/machinery/config/types/block/blockhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 )
@@ -115,6 +116,9 @@ type EncryptionKey struct {
 	//     Enable TPM based disk encryption.
 	KeyTPM *EncryptionKeyTPM `yaml:"tpm,omitempty"`
 	//   description: >
+	//     Seal a locally generated passphrase on the node using Tang network-bound encryption.
+	KeyTang *EncryptionKeyTang `yaml:"tang,omitempty" json:",omitempty"`
+	//   description: >
 	//     Lock the disk encryption key to the random salt stored in the STATE partition.
 	//     This is useful to prevent the volume from being unlocked if STATE partition is compromised
 	//     or replaced. It is recommended to use this option with TPM disk encryption for
@@ -137,6 +141,19 @@ type EncryptionKeyKMS struct {
 	//   description: >
 	//     KMS endpoint to Seal/Unseal the key.
 	KMSEndpoint string `yaml:"endpoint"`
+}
+
+// EncryptionKeyTang configures local encryption and recovery using a Tang server.
+type EncryptionKeyTang struct {
+	//   description: >
+	//     HTTP or HTTPS base URL of the Tang server reachable at unlock time.
+	//   schemaRequired: true
+	TangURL string `yaml:"url"`
+	//   description: >
+	//     Trusted Tang signing key thumbprint for enrollment, obtained out of band.
+	//     Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.
+	//   schemaRequired: true
+	TangThumbprint string `yaml:"thumbprint"`
 }
 
 // EncryptionKeyTPM represents a key that is generated and then sealed/unsealed by the TPM.
@@ -200,7 +217,18 @@ func (s EncryptionSpec) Validate() ([]string, error) {
 
 		slotsInUse[key.KeySlot] = struct{}{}
 
-		if key.KeyStatic == nil && key.KeyNodeID == nil && key.KeyKMS == nil && key.KeyTPM == nil {
+		hasExistingKind := key.KeyStatic != nil || key.KeyNodeID != nil || key.KeyKMS != nil || key.KeyTPM != nil
+		if key.KeyTang != nil {
+			errs = errors.Join(errs, blockhelpers.ValidateTangSlot(key.KeySlot))
+
+			if hasExistingKind {
+				errs = errors.Join(errs, fmt.Errorf("Tang cannot be combined with another key type in slot %d", key.KeySlot))
+			}
+
+			if err := blockhelpers.ValidateTang(key.KeyTang.TangURL, key.KeyTang.TangThumbprint); err != nil {
+				errs = errors.Join(errs, fmt.Errorf("invalid Tang key in slot %d: %w", key.KeySlot, err))
+			}
+		} else if !hasExistingKind {
 			errs = errors.Join(errs, fmt.Errorf("at least one encryption key type must be specified for slot %d", key.KeySlot))
 		}
 
@@ -281,6 +309,25 @@ func (k EncryptionKey) KMS() config.EncryptionKeyKMS {
 	}
 
 	return k.KeyKMS
+}
+
+// Tang implements the config.Provider interface.
+func (k EncryptionKey) Tang() config.EncryptionKeyTang {
+	if k.KeyTang == nil {
+		return nil
+	}
+
+	return k.KeyTang
+}
+
+// URL implements the config.EncryptionKeyTang interface.
+func (e *EncryptionKeyTang) URL() string {
+	return e.TangURL
+}
+
+// Thumbprint implements the config.EncryptionKeyTang interface.
+func (e *EncryptionKeyTang) Thumbprint() string {
+	return e.TangThumbprint
 }
 
 // TPM implements the config.Provider interface.

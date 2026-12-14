@@ -53,6 +53,13 @@
           "markdownDescription": "Enable TPM based disk encryption.",
           "x-intellij-html-description": "\u003cp\u003eEnable TPM based disk encryption.\u003c/p\u003e\n"
         },
+        "tang": {
+          "$ref": "#/$defs/block.EncryptionKeyTang",
+          "title": "tang",
+          "description": "Seal a locally generated passphrase on the node using Tang network-bound encryption.\n",
+          "markdownDescription": "Seal a locally generated passphrase on the node using Tang network-bound encryption.",
+          "x-intellij-html-description": "\u003cp\u003eSeal a locally generated passphrase on the node using Tang network-bound encryption.\u003c/p\u003e\n"
+        },
         "lockToState": {
           "type": "boolean",
           "title": "lockToState",
@@ -136,6 +143,31 @@
       "additionalProperties": false,
       "type": "object",
       "description": "EncryptionKeyTPMOptions represents the options for TPM-based key protection."
+    },
+    "block.EncryptionKeyTang": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "title": "url",
+          "description": "HTTP or HTTPS base URL of the Tang server reachable at unlock time.\n",
+          "markdownDescription": "HTTP or HTTPS base URL of the Tang server reachable at unlock time.",
+          "x-intellij-html-description": "\u003cp\u003eHTTP or HTTPS base URL of the Tang server reachable at unlock time.\u003c/p\u003e\n"
+        },
+        "thumbprint": {
+          "type": "string",
+          "title": "thumbprint",
+          "description": "Trusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.\n",
+          "markdownDescription": "Trusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.",
+          "x-intellij-html-description": "\u003cp\u003eTrusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.\u003c/p\u003e\n"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "thumbprint",
+        "url"
+      ],
+      "description": "EncryptionKeyTang configures local encryption and recovery using a Tang server."
     },
     "block.EncryptionSpec": {
       "properties": {

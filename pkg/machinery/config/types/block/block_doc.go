@@ -144,6 +144,13 @@ func (EncryptionKey) Doc() *encoder.Doc {
 				Comments:    [3]string{"" /* encoder.HeadComment */, "Enable TPM based disk encryption." /* encoder.LineComment */, "" /* encoder.FootComment */},
 			},
 			{
+				Name:        "tang",
+				Type:        "EncryptionKeyTang",
+				Note:        "",
+				Description: "Seal a locally generated passphrase on the node using Tang network-bound encryption.",
+				Comments:    [3]string{"" /* encoder.HeadComment */, "Seal a locally generated passphrase on the node using Tang network-bound encryption." /* encoder.LineComment */, "" /* encoder.FootComment */},
+			},
+			{
 				Name:        "lockToState",
 				Type:        "bool",
 				Note:        "",
@@ -204,6 +211,38 @@ func (EncryptionKeyKMS) Doc() *encoder.Doc {
 	}
 
 	doc.AddExample("", exampleKMSKey())
+
+	return doc
+}
+
+func (EncryptionKeyTang) Doc() *encoder.Doc {
+	doc := &encoder.Doc{
+		Type:        "EncryptionKeyTang",
+		Comments:    [3]string{"" /* encoder.HeadComment */, "EncryptionKeyTang configures local encryption and recovery using a Tang server." /* encoder.LineComment */, "" /* encoder.FootComment */},
+		Description: "EncryptionKeyTang configures local encryption and recovery using a Tang server.",
+		AppearsIn: []encoder.Appearance{
+			{
+				TypeName:  "EncryptionKey",
+				FieldName: "tang",
+			},
+		},
+		Fields: []encoder.Doc{
+			{
+				Name:        "url",
+				Type:        "string",
+				Note:        "",
+				Description: "HTTP or HTTPS base URL of the Tang server reachable at unlock time.",
+				Comments:    [3]string{"" /* encoder.HeadComment */, "HTTP or HTTPS base URL of the Tang server reachable at unlock time." /* encoder.LineComment */, "" /* encoder.FootComment */},
+			},
+			{
+				Name:        "thumbprint",
+				Type:        "string",
+				Note:        "",
+				Description: "Trusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.",
+				Comments:    [3]string{"" /* encoder.HeadComment */, "Trusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint." /* encoder.LineComment */, "" /* encoder.FootComment */},
+			},
+		},
+	}
 
 	return doc
 }
@@ -944,6 +983,7 @@ func GetFileDoc() *encoder.FileDoc {
 			EncryptionKey{}.Doc(),
 			EncryptionKeyStatic{}.Doc(),
 			EncryptionKeyKMS{}.Doc(),
+			EncryptionKeyTang{}.Doc(),
 			EncryptionKeyTPM{}.Doc(),
 			EncryptionKeyTPMOptions{}.Doc(),
 			EncryptionKeyNodeID{}.Doc(),

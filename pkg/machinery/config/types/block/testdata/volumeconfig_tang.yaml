@@ -1,0 +1,10 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: STATE
+encryption:
+    provider: luks2
+    keys:
+        - slot: 2
+          tang:
+            url: https://tang.example.test/keys
+            thumbprint: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8

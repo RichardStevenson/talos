@@ -329,6 +329,7 @@ type EncryptionKey interface {
 	Static() EncryptionKeyStatic
 	NodeID() EncryptionKeyNodeID
 	KMS() EncryptionKeyKMS
+	Tang() EncryptionKeyTang
 	Slot() int
 	TPM() EncryptionKeyTPM
 	LockToSTATE() bool
@@ -344,6 +345,12 @@ type EncryptionKeyStatic interface {
 type EncryptionKeyKMS interface {
 	Endpoint() string
 	String() string
+}
+
+// EncryptionKeyTang configures local sealing and recovery with Tang.
+type EncryptionKeyTang interface {
+	URL() string
+	Thumbprint() string
 }
 
 // EncryptionKeyNodeID deterministically generated encryption key.

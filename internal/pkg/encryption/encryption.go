@@ -382,6 +382,17 @@ func (h *Handler) readToken(ctx context.Context, path string, id int) (token.Tok
 			Type:     token.Type,
 			UserData: kmsData,
 		}, nil
+	case keys.TokenTypeTang:
+		var data keys.TangToken
+
+		if err = json.Unmarshal(token.UserData, &data); err != nil {
+			return nil, fmt.Errorf("malformed Tang token metadata for slot %d: %w", id, keys.ErrTangToken)
+		}
+
+		return &luks.Token[*keys.TangToken]{
+			Type:     token.Type,
+			UserData: &data,
+		}, nil
 	case keys.TokenTypeTPM:
 		tpmData := &keys.TPMToken{}
 
