@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-14",
+  "runtime_commit": "6a970af37d7c8991dd1757be480f7f74b76f5ecc",
+  "build_sha256": {
+    "machined": "2ac3c8ca13773ccbe58a5aaeb31b2da53ecf5cacc65ae99891ff4b169cef4bfd",
+    "talosctl": "925170912aad00ea89a407786d1d0b936e8e590a15728bc93444f0bbbfd16bb4"
+  },
+  "timeline_utc": [
+    {
+      "utc": "2026-12-14T16:21:28+00:00",
+      "event": "pinned_maintenance_apply",
+      "phase": "stock"
+    },
+    {
+      "utc": "2026-12-14T16:21:49+00:00",
+      "event": "stock_authenticated_persisted_marker"
+    },
+    {
+      "utc": "2026-12-14T16:22:53+00:00",
+      "event": "initial_plaintext_ready",
+      "volumes": {
+        "STATE": "/dev/vda5",
+        "EPHEMERAL": "/dev/vda6"
+      }
+    },
+    {
+      "utc": "2026-12-14T16:23:44+00:00",
+      "event": "stock_shutdown"
+    },
+    {
+      "utc": "2026-12-14T16:29:11+00:00",
+      "event": "patched_boot_assets_transplanted",
+      "partitions": [
+        "EFI",
+        "BOOT"
+      ],
+      "plaintext_fs_uuids_preserved": true
+    },
+    {
+      "utc": "2026-12-14T16:30:55+00:00",
+      "event": "patched_boot_authenticated_original_marker"
+    },
+    {
+      "utc": "2026-12-14T16:30:55+00:00",
+      "event": "authenticated_staged_dry_run_accepted"
+    },
+    {
+      "utc": "2026-12-14T16:30:55+00:00",
+      "event": "authenticated_graceful_reset_accepted",
+      "labels": [
+        "STATE",
+        "EPHEMERAL"
+      ]
+    },
+    {
+      "utc": "2026-12-14T16:31:05+00:00",
+      "event": "scoped_reset_finished"
+    },
+    {
+      "utc": "2026-12-14T16:32:36+00:00",
+      "event": "pinned_maintenance_apply",
+      "phase": "enroll"
+    },
+    {
+      "utc": "2026-12-14T16:33:12+00:00",
+      "event": "native_enrollment_persisted",
+      "volumes": [
+        "STATE",
+        "EPHEMERAL"
+      ]
+    },
+    {
+      "utc": "2026-12-14T16:33:19+00:00",
+      "event": "independent_single_slot_native_tokens_verified"
+    },
+    {
+      "utc": "2026-12-14T16:34:02+00:00",
+      "event": "first_denied_cold_recovery"
+    },
+    {
+      "utc": "2026-12-14T16:35:02+00:00",
+      "event": "unavailable_tang_locked_state",
+      "seconds": 60.1,
+      "denied_posts": 19
+    },
+    {
+      "utc": "2026-12-14T16:35:24+00:00",
+      "event": "both_native_volumes_opened_same_cold_boot"
+    },
+    {
+      "utc": "2026-12-14T16:35:35+00:00",
+      "event": "same_disk_cold_recovery_verified"
+    },
+    {
+      "utc": "2026-12-14T16:35:37+00:00",
+      "event": "isolated_tang_listener_stopped"
+    },
+    {
+      "utc": "2026-12-14T16:36:23+00:00",
+      "event": "first_guest_tcp_refusal"
+    },
+    {
+      "utc": "2026-12-14T16:37:23+00:00",
+      "event": "listener_outage_locked_state",
+      "seconds": 60.1
+    },
+    {
+      "utc": "2026-12-14T16:37:24+00:00",
+      "event": "same_tang_listener_and_keys_restored"
+    },
+    {
+      "utc": "2026-12-14T16:37:49+00:00",
+      "event": "authenticated_native_volume_statuses_verified"
+    },
+    {
+      "utc": "2026-12-14T16:37:56+00:00",
+      "event": "same_cold_guest_tcp_refusal_and_recovery_verified"
+    }
+  ],
+  "cold_boot_guest_seconds": {
+    "cold": {
+      "failure": "Tang returned HTTP 503",
+      "handler_failures": 19,
+      "first_failed_attempt": 28.910802,
+      "state_open": 104.406634,
+      "config_loaded_from_state": 105.190547,
+      "ephemeral_open": 111.156536
+    },
+    "refused": {
+      "failure": "connection refused",
+      "handler_failures": 8,
+      "first_failed_attempt": 32.243141,
+      "state_open": 105.862287,
+      "config_loaded_from_state": 106.713064,
+      "ephemeral_open": 112.745089
+    }
+  },
+  "http_counts": {
+    "GET adv 200": 2,
+    "POST rec 200": 6,
+    "POST rec 503": 19
+  },
+  "successful_recovery_request_shape": {
+    "fields": [
+      "alg",
+      "crv",
+      "kty",
+      "x",
+      "y"
+    ],
+    "kty": "EC",
+    "crv": "P-521"
+  },
+  "plaintext_xfs": {
+    "STATE": {
+      "offset": 2205155328,
+      "size": 104857600,
+      "format": "xfs",
+      "fs_uuid": "5f7f51fad18947a1ba6c0e390e6a8374"
+    },
+    "EPHEMERAL": {
+      "offset": 2310012928,
+      "size": 10573840384,
+      "format": "xfs",
+      "fs_uuid": "58dd317a08754723a1007ce8af97892f"
+    }
+  },
+  "gpt_id_and_xfs_identical_after_boot_image_update": true,
+  "after_enrollment": {
+    "STATE": {
+      "offset": 2205155328,
+      "size": 104857600,
+      "format": "luks2",
+      "keyslots": [
+        "0"
+      ],
+      "tokens": [
+        "0"
+      ],
+      "type": "sideroTang",
+      "token_version": 1,
+      "jwe_sha256": "f6b0f26441a8eea2fe40e14c918637b51df776f61438d1beaa537e433c8ec6a3",
+      "jwe_bytes": 1277
+    },
+    "EPHEMERAL": {
+      "offset": 2310012928,
+      "size": 10573840384,
+      "format": "luks2",
+      "keyslots": [
+        "0"
+      ],
+      "tokens": [
+        "0"
+      ],
+      "type": "sideroTang",
+      "token_version": 1,
+      "jwe_sha256": "a92b40b85a2325c1d855eb6405826c7e6fcaf8474ffffd655368e985ce2a5b0c",
+      "jwe_bytes": 1277
+    }
+  },
+  "same_slot_and_jwe_hashes_after_each_cold_boot": true,
+  "final_inspection": {
+    "disk_guid": "d92d45b3-cde9-8760-be9f-a2a71fac8d11",
+    "volumes": {
+      "STATE": {
+        "slots": [
+          "0"
+        ],
+        "token": "sideroTang",
+        "version": 1,
+        "jwe_sha256": "f6b0f26441a8eea2fe40e14c918637b51df776f61438d1beaa537e433c8ec6a3"
+      },
+      "EPHEMERAL": {
+        "slots": [
+          "0"
+        ],
+        "token": "sideroTang",
+        "version": 1,
+        "jwe_sha256": "a92b40b85a2325c1d855eb6405826c7e6fcaf8474ffffd655368e985ce2a5b0c"
+      }
+    },
+    "plaintext_marker_visible_in_raw_state": false
+  },
+  "final_authenticated_volume_status": {
+    "STATE": {
+      "location": "/dev/vda5",
+      "mountLocation": "/dev/dm-0",
+      "phase": "ready",
+      "encryptionSlot": 0,
+      "encryptionProvider": "luks2",
+      "filesystem": "xfs",
+      "failed_key_syncs": 0,
+      "configuredEncryptionKeys": [
+        "tang"
+      ]
+    },
+    "EPHEMERAL": {
+      "location": "/dev/vda6",
+      "mountLocation": "/dev/dm-1",
+      "phase": "ready",
+      "encryptionSlot": 0,
+      "encryptionProvider": "luks2",
+      "filesystem": "xfs",
+      "failed_key_syncs": 0,
+      "configuredEncryptionKeys": [
+        "tang"
+      ]
+    }
+  }
+}
