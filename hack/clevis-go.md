@@ -7,15 +7,15 @@ The [key handler](../internal/pkg/encryption/keys/tang.go) calls a
 
 ## What to review
 
-1. [Library import](https://github.com/RichardStevenson/talos/commit/8f44a238094e3cb265255738e39749750ad9d353) isolates the upstream source.
-2. [Library changes](https://github.com/RichardStevenson/talos/commit/5717ec00b21eabf9b1e5eda888a00deb34689cfe) let Talos supply the advertisement and the blinded recovery transport. The [local module](../tools/third_party/clevis.go) needs manual updates until an upstream API supports this.
-3. [Configuration](https://github.com/RichardStevenson/talos/commit/3b988392a816d10dda9340fac4855ac3594ce6e5) includes the volume schema, API, generated code and a test for restoring STATE settings from META.
-4. [Runtime](https://github.com/RichardStevenson/talos/commit/461640c4966350ad356577a73e704d3c6ee5314b) registers the handler, reads the token and enforces HTTP timeouts, cancellation, response size limits and a fixed destination without proxies or redirects.
+1. [Talos configuration](https://github.com/RichardStevenson/talos/commit/3b988392a816d10dda9340fac4855ac3594ce6e5) adds the volume schema, API, generated code and a test for restoring STATE settings from META.
+2. [Key handler](../internal/pkg/encryption/keys/tang.go) and [HTTP client](../internal/pkg/tang/client.go) keep the secret on the node. Talos enforces deadlines, cancellation, body limits and a fixed destination without proxies or redirects.
+3. [Companion library diff](https://github.com/RichardStevenson/clevis.go/compare/8cd07c1db068fff94299b5c83eb4b39e124e2e9e...593267acfa522708f6acc7e11ef7377a03b0f310) adds two opt-in entry points. `EncryptTang` takes a signed advertisement and mandatory signing thumbprint. `DecryptTang` accepts only the configured Tang binding and calls Talos with the key ID and blinded public JWK. Other pins keep their existing dispatch and key selection.
+4. [Module pin](../go.mod) selects [593267a](https://github.com/RichardStevenson/clevis.go/commit/593267acfa522708f6acc7e11ef7377a03b0f310) of the fork. Its hashes are in [go.sum](../go.sum). A normal Go build downloads the dependency. No local library copy or sibling checkout is required.
 
-The library carries the Clevis protocol implementation. Its 623 non-test Go lines
-are in this repository. The Talos side adds 383 handwritten source lines including
-comments, whitespace and protobuf declarations, compared with 604 in the original
-native branch. The total checkout diff is larger because it includes library source.
+The Talos diff adds 383 handwritten source lines including comments,
+whitespace and protobuf declarations, compared with 604 in the earlier
+native branch. The library change is maintained separately. When updating
+the pin, repeat the compatibility and outage checks with the new build.
 
 ## Configuration for a new volume
 
@@ -59,17 +59,20 @@ encryption:
 
 ## Reproduce the checks
 
-Run in a clean checkout with Go 1.26.12 on Linux amd64. The library has a
-separate module, so test it explicitly.
+Run in a clean checkout with Go 1.26.12 on Linux amd64. Confirm that the
+resolved replacement ends in `593267acfa52` before testing.
 
 ```sh
 export GOWORK=off GOAMD64=v2 GOFIPS140=off CGO_ENABLED=0
+go mod download github.com/anatol/clevis.go
+go mod verify
+go list -m github.com/anatol/clevis.go
 go test -count=1 ./internal/pkg/tang ./internal/pkg/encryption/... \
   ./internal/app/machined/pkg/adapters/block \
   ./internal/app/machined/pkg/controllers/block/internal/volumes/... \
   github.com/siderolabs/talos/pkg/machinery/config/types/block/... \
   github.com/siderolabs/talos/pkg/machinery/resources/block
-(cd tools/third_party/clevis.go && go test ./... && go vet ./...)
+CGO_ENABLED=1 go test -race -count=1 -run '^Test(TangExchange|LegacyKeySelection)$' github.com/anatol/clevis.go
 CGO_ENABLED=1 go test -race ./internal/pkg/tang ./internal/pkg/encryption/...
 out=$(mktemp -d)
 version="-X github.com/siderolabs/talos/pkg/machinery/gendata.VersionSHA=461066ef-clevis-go"
@@ -94,6 +97,8 @@ The Linux amd64 build of machined and talosctl passed with Go 1.26.12. Focused
 package tests, race checks for Tang and encryption, the library race test and
 focused go vet passed. Tests include wrong signing pins, redirects, oversized
 replies, in-flight cancellation, malformed tokens and META restoration.
+Library regression tests also check legacy pin selection and multiple entries
+for the same public key with different algorithm metadata.
 
 Against real Tang 15-2, P-256, P-384 and P-521 bindings worked in both directions
 with [Linux Clevis](https://github.com/latchset/clevis/tree/dcabb67e3d8ce3d09980005af541d844b32bd84b).
@@ -103,8 +108,8 @@ on each curve. Inputs included a zero byte and a trailing newline.
 
 ### Cold boot of an existing disk
 
-[Sanitized observations and hashes](clevis-go-boot.json) refer to the final
-in-tree module build. The test used the official v1.13.13 amd64 kernel and
+[Sanitized observations and hashes](clevis-go-boot.json) refer to the [Talos runtime commit](https://github.com/RichardStevenson/talos/commit/c71b8ed49615ce169da54d0c978bb78dc426b32c)
+built from a clean Git archive with the pinned companion module. The test used the official v1.13.13 amd64 kernel and
 a [repacked initramfs](https://github.com/RichardStevenson/talos/blob/bd91d4b1e4a4c8877c70d7fa4945c945f4e224d4/hack/tang-test/repack-initramfs.py)
 containing the new machined. To repeat with a lab disk, use a fresh qcow2
 overlay on a stopped disk enrolled by the earlier native branch. Direct-boot
@@ -114,9 +119,9 @@ least a minute after the first denied request. Restore the same service
 without restarting the VM. Compare both LUKS2 metadata areas before and after
 clean shutdown, including token contents and enabled slots.
 
-The guest stayed locked for 60.2 seconds through seven denied recovery POSTs.
+The guest stayed locked for 60.4 seconds through eight denied recovery POSTs.
 After restoration the same guest opened STATE and EPHEMERAL and read its stored
-configuration within 21.6 seconds. There were two successful recovery POSTs,
+configuration within 9.5 seconds. There were two successful recovery POSTs,
 zero advertisement requests and no fallback. Both volumes retained only slot
 0 and byte-identical LUKS2 metadata.
 

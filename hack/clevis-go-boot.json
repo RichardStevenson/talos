@@ -1,16 +1,16 @@
 {
   "scope": "Recovery of existing native Tang tokens in an isolated Talos v1.13.13 amd64 QEMU direct boot with a read-only backing disk and no bootstrap source.",
-  "binary_sha256": "a81cb0e2a8f09540200697cb1977a75b537fa25ab151fd4ffcf45a0b742b4874",
-  "initramfs_sha256": "fcec9d5fef4e9dc7b114c611ebb32e3b4916b10cf539f3f83fffd8b1320cb0a8",
-  "go_dependency_replacement": "./tools/third_party/clevis.go",
+  "binary_sha256": "33ef1d50611d7acc8e3b444464395c6024c2af71364ff6df1150504f0ff1dc4a",
+  "initramfs_sha256": "5a1fba3e2753f903cd8f310f9c743d014fcd329141284c6ff9a427fade2d9162",
+  "go_dependency_replacement": "github.com/RichardStevenson/clevis.go v0.0.0-20261215105645-593267acfa52 h1:vzFS7c/P5fzeCQBGOnq871BW9HmAp2a6E5AS29X0XFc=",
   "version_sha": "461066ef-clevis-go",
-  "elapsed_seconds": 118.5,
-  "outage_seconds": 60.2,
-  "denied_rec_post": 7,
+  "elapsed_seconds": 120.3,
+  "outage_seconds": 60.4,
+  "denied_rec_post": 8,
   "successful_rec_post": 2,
   "advertisement_requests": 0,
-  "restoration_to_both_open_s": 21.6,
-  "outage_end_to_first_HTTP_200_s": 11.6,
+  "restoration_to_both_open_s": 9.5,
+  "outage_end_to_first_HTTP_200_s": 0.3,
   "jwk_fields": [
     "alg",
     "crv",
@@ -38,6 +38,8 @@
       "jwe_sha256": "a92b40b85a2325c1d855eb6405826c7e6fcaf8474ffffd655368e985ce2a5b0c"
     }
   },
-  "runtime_source_commit": "461640c4966350ad356577a73e704d3c6ee5314b",
-  "previous_native_branch_commit": "bd91d4b1e4a4c8877c70d7fa4945c945f4e224d4"
+  "runtime_source_commit": "c71b8ed49615ce169da54d0c978bb78dc426b32c",
+  "previous_native_branch_commit": "bd91d4b1e4a4c8877c70d7fa4945c945f4e224d4",
+  "companion_commit": "593267acfa522708f6acc7e11ef7377a03b0f310",
+  "recovered_both_without_reboot": true
 }
