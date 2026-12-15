@@ -3,8 +3,8 @@ module github.com/siderolabs/talos
 go 1.26.6
 
 replace (
-	// Tang-only snapshot with caller-controlled HTTP. See tools/third_party/clevis.go.
-	github.com/anatol/clevis.go => ./tools/third_party/clevis.go
+	// Tang-only API with caller-controlled HTTP. See hack/clevis-go.md.
+	github.com/anatol/clevis.go => github.com/RichardStevenson/clevis.go v0.0.0-20261215105645-593267acfa52
 
 	// forked coredns so we don't carry caddy and other stuff into the Talos
 	github.com/coredns/coredns => github.com/siderolabs/coredns v1.14.53
