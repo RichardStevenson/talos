@@ -11,11 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash"
-	"io"
-	"net/http"
-	"os"
-	"strings"
-	"time"
+	"slices"
 
 	"github.com/lestrrat-go/jwx/v3/jwa"
 	"github.com/lestrrat-go/jwx/v3/jwe"
@@ -29,67 +25,12 @@ func init() {
 	}
 }
 
-var clevisHTTPClient = &http.Client{
-	Timeout: 15 * time.Second,
-}
-
-// tangEncrypter represents the data needed to perform tang-based encryption
-type tangEncrypter struct {
-	// A trusted advertisement (config JSON or a filename containing JSON)
-	Advertisement *json.RawMessage `json:"adv,omitempty"`
-
-	// The base URL of the Tang server (REQUIRED)
-	URL string `json:"url"`
-
-	// The thumbprint of a trusted signing key
-	Thumbprint string `json:"thp,omitempty"`
-}
-
-func parseTangEncrypterConfig(config string) (encrypter, error) {
-	var c tangEncrypter
-	if err := json.Unmarshal([]byte(config), &c); err != nil {
-		return nil, err
+// EncryptTang binds data to a signed Tang advertisement supplied by the caller.
+// The caller supplies the trusted signing thumbprint. No network I/O occurs here.
+func EncryptTang(data []byte, url, thumbprint string, msgContent []byte) ([]byte, error) {
+	if url == "" || thumbprint == "" {
+		return nil, fmt.Errorf("missing Tang URL or signing thumbprint")
 	}
-	return c, nil
-}
-
-// Encrypt a bytestream according to the tangEncrypter
-func (c tangEncrypter) encrypt(data []byte) ([]byte, error) {
-	var path string
-	var msgContent []byte
-
-	if c.URL == "" {
-		return nil, fmt.Errorf("missing 'url' property")
-	}
-
-	if c.Advertisement == nil {
-		// no advertisement provided, fetch one from the server
-		url := c.URL + "/adv/" + c.Thumbprint
-		if !strings.Contains(url, "://") {
-			url = "http://" + url
-		}
-		resp, err := clevisHTTPClient.Get(url)
-		if err != nil {
-			return nil, err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("tang advertisement request failed: %s", resp.Status)
-		}
-		msgContent, err = io.ReadAll(resp.Body)
-		if err != nil {
-			return nil, err
-		}
-	} else if err := json.Unmarshal(*c.Advertisement, &path); err == nil {
-		// advertisement is a file
-		msgContent, err = os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		msgContent = *c.Advertisement
-	}
-
 	msg, err := jws.Parse(msgContent)
 	if err != nil {
 		return nil, err
@@ -98,16 +39,14 @@ func (c tangEncrypter) encrypt(data []byte) ([]byte, error) {
 	clevis := map[string]any{
 		"pin": "tang",
 		"tang": tangDecrypter{
-			URL:           c.URL,
+			URL:           url,
 			Advertisement: msg.Payload(),
 		},
 	}
 
-	return encryptWithTangProtocol(data, msgContent, msg, c.Thumbprint, clevis)
+	return encryptWithTangProtocol(data, msgContent, msg, thumbprint, clevis)
 }
 
-// Both Tang and Remote (aka reverse-Tang) protocols share a lot of common functionality.
-// encryptWithTangProtocol is a common part of these protocols encryption
 func encryptWithTangProtocol(data []byte, msgContent []byte, msg *jws.Message, thumbprint string, clevis map[string]any) ([]byte, error) {
 	keys, err := jwk.Parse(msg.Payload())
 	if err != nil {
@@ -145,12 +84,16 @@ func encryptWithTangProtocol(data []byte, msgContent []byte, msg *jws.Message, t
 		}
 	}
 
-	exchangeKeys := filterKeys(keys, jwk.KeyOpDeriveKey)
-	if exchangeKeys == nil {
-		return nil, fmt.Errorf("no exchange keys found")
+	var exchangeKey jwk.Key
+	for _, key := range filterKeys(keys, jwk.KeyOpDeriveKey) {
+		if isTangExchangeKey(key) {
+			exchangeKey = key
+			break
+		}
 	}
-
-	exchangeKey := exchangeKeys[0] // TODO: clarify what derive key is used by clevis
+	if exchangeKey == nil {
+		return nil, fmt.Errorf("no Tang exchange keys found")
+	}
 
 	// we are going to modify the key but 'adv' node should have original keys
 	exchangeKey, err = exchangeKey.Clone()
@@ -200,40 +143,62 @@ type tangDecrypter struct {
 	URL           string          `json:"url"`
 }
 
-func parseTangDecrypterConfig(config []byte) (decrypter, error) {
-	var d tangDecrypter
-	if err := json.Unmarshal(config, &d); err != nil {
-		return nil, err
+func isTangExchangeKey(key jwk.Key) bool {
+	if key == nil || key.KeyType() != jwa.EC() || key.Has("d") {
+		return false
 	}
-	return d, nil
+	alg, ok := key.Algorithm()
+	ops, _ := key.KeyOps()
+	return ok && alg.String() == "ECMR" && slices.Contains(ops, jwk.KeyOpDeriveKey) && key.Validate() == nil
 }
 
-func (p tangDecrypter) recoverKey(msg *jwe.Message) ([]byte, error) {
-	if p.Advertisement == nil {
-		return nil, fmt.Errorf("cannot parse provided token, node 'clevis.tang.adv'")
+// DecryptTang opens a compact Tang binding with an embedded advertisement. The caller
+// chooses the endpoint and exchanges only the blinded JWK for a reply.
+// No other pins are dispatched. The callback can capture a request context.
+func DecryptTang(input []byte, url string, exchange func(kid string, blinded []byte) ([]byte, error)) ([]byte, error) {
+	if url == "" || exchange == nil {
+		return nil, fmt.Errorf("missing Tang endpoint or exchange function")
 	}
-	if p.URL == "" {
-		return nil, fmt.Errorf("cannot parse provided token, node 'clevis.tang.url'")
+	input = bytes.TrimSpace(input)
+	if len(input) == 0 || input[0] == '{' {
+		return nil, fmt.Errorf("expected compact Tang JWE")
 	}
-
-	exchangeWithTang := func(serverKeyID string, _ jwk.Set, reqData []byte) ([]byte, error) {
-		url := p.URL + "/rec/" + serverKeyID
-		if !strings.Contains(url, "://") {
-			url = "http://" + url
-		}
-		resp, err := clevisHTTPClient.Post(url, "application/jwk+json", bytes.NewReader(reqData))
-		if err != nil {
-			return nil, err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("tang recovery request failed: %s", resp.Status)
-		}
-
-		return io.ReadAll(resp.Body)
+	msg, err := jwe.Parse(input)
+	if err != nil {
+		return nil, err
 	}
-
-	return recoverKeyWithTangProtocol(msg, p.Advertisement, exchangeWithTang)
+	h := msg.ProtectedHeaders()
+	if len(msg.Recipients()) != 1 || len(msg.Recipients()[0].EncryptedKey()) != 0 ||
+		len(msg.InitializationVector()) != 12 || len(msg.Tag()) != 16 || h.Has(jwe.CriticalKey) || h.Has(jwe.CompressionKey) {
+		return nil, fmt.Errorf("invalid direct-encryption Tang JWE")
+	}
+	var raw json.RawMessage
+	if err := h.Get("clevis", &raw); err != nil {
+		return nil, err
+	}
+	var binding struct {
+		Pin  string        `json:"pin"`
+		Tang tangDecrypter `json:"tang"`
+	}
+	if err := json.Unmarshal(raw, &binding); err != nil {
+		return nil, err
+	}
+	if binding.Pin != "tang" || binding.Tang.URL != url || len(binding.Tang.Advertisement) == 0 {
+		return nil, fmt.Errorf("expected Tang binding for the configured endpoint")
+	}
+	alg, _ := h.Algorithm()
+	enc, _ := h.ContentEncryption()
+	if alg != jwa.ECDH_ES() || enc != jwa.A256GCM() {
+		return nil, fmt.Errorf("unsupported Tang encryption algorithms")
+	}
+	cek, err := recoverKeyWithTangProtocol(msg, binding.Tang.Advertisement, func(kid string, _ jwk.Set, blinded []byte) ([]byte, error) {
+		return exchange(kid, blinded)
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer clear(cek)
+	return decryptAEADWithCEK(input, enc.String(), cek)
 }
 
 type tangExchangeFn func(serverKeyID string, advertizedKeys jwk.Set, reqData []byte) ([]byte, error)
@@ -265,6 +230,9 @@ func recoverKeyWithTangProtocol(msg *jwe.Message, adv json.RawMessage, exchangeF
 	webKey, err := findByThumbprintInSet(advertizedKeys, serverKeyID)
 	if err != nil {
 		return nil, err
+	}
+	if !isTangExchangeKey(webKey) {
+		return nil, fmt.Errorf("Tang exchange key missing from advertisement")
 	}
 	var serverKey ecdsa.PublicKey
 	if err := jwk.Export(webKey, &serverKey); err != nil {
@@ -469,27 +437,4 @@ func filterKeys(set jwk.Set, op jwk.KeyOperation) []jwk.Key {
 	}
 
 	return keys
-}
-
-func keysIntersect(a, b []jwk.Key) bool {
-	const algo = crypto.SHA256
-
-	for _, i := range a {
-		t1, err := i.Thumbprint(algo)
-		if err != nil {
-			return false
-		}
-		for _, j := range b {
-			t2, err := j.Thumbprint(algo)
-			if err != nil {
-				return false
-			}
-			// compare keys thumbprints as a workaround for https://github.com/lestrrat-go/jwx/issues/539
-			if bytes.Equal(t1, t2) {
-				return true
-			}
-		}
-	}
-
-	return false
 }
