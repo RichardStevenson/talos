@@ -7,6 +7,8 @@ package keys
 const (
 	// TokenTypeKMS is KMS assisted encryption token.
 	TokenTypeKMS = "sideroKMS"
+	// TokenTypeTang identifies a locally sealed Tang token.
+	TokenTypeTang = "sideroTang"
 	// TokenTypeTPM is TPM assisted encryption token.
 	TokenTypeTPM = "talos-tpm2"
 )
