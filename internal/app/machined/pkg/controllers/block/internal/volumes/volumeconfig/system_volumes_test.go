@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/block/internal/volumes"
 	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/block/internal/volumes/volumeconfig"
 	"github.com/siderolabs/talos/pkg/machinery/config/container"
 	blockcfg "github.com/siderolabs/talos/pkg/machinery/config/types/block"
@@ -458,4 +459,38 @@ func testTransformFunc(t *testing.T,
 	err := transformer(vc)
 
 	checkFunc(t, vc, err)
+}
+
+// No machine config can be read from STATE until the persisted META
+// encryption configuration has restored the right key handler.
+func TestStateTangBeforeMachineConfig(t *testing.T) {
+	t.Parallel()
+
+	const (
+		url = "http://tang.example.test:7500"
+		pin = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+	)
+
+	data, err := volumes.MarshalEncryptionMeta(&blockcfg.EncryptionSpec{
+		EncryptionProvider: block.EncryptionProviderLUKS2,
+		EncryptionKeys: []blockcfg.EncryptionKey{{
+			KeySlot: 0,
+			KeyTang: &blockcfg.EncryptionKeyTang{TangURL: url, TangThumbprint: pin},
+		}},
+	})
+	require.NoError(t, err)
+
+	tag := runtime.NewMetaKey(runtime.NamespaceName, runtime.MetaKeyTagToID(meta.StateEncryptionConfig))
+	tag.TypedSpec().Value = string(data)
+	resources, err := volumeconfig.GetStateVolumeTransformer(tag, false, false)(nil)
+	require.NoError(t, err)
+	require.Len(t, resources, 1)
+
+	testTransformFunc(t, resources[0].TransformFunc, func(t *testing.T, vc *block.VolumeConfig, err error) {
+		require.NoError(t, err)
+		enc := vc.TypedSpec().Encryption
+		assert.Equal(t, block.EncryptionProviderLUKS2, enc.Provider)
+		assert.Equal(t, []block.EncryptionKey{{Type: block.EncryptionKeyTang, Slot: 0, TangURL: url, TangThumbprint: pin}}, enc.Keys)
+		assert.Empty(t, vc.TypedSpec().Provisioning)
+	})
 }

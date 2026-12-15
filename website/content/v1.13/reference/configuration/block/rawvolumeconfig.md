@@ -179,6 +179,7 @@ EncryptionKey represents configuration for disk encryption key.
 |`nodeID` |<a href="#RawVolumeConfig.encryption.keys..nodeID">EncryptionKeyNodeID</a> |Deterministically generated key from the node UUID and PartitionLabel.  | |
 |`kms` |<a href="#RawVolumeConfig.encryption.keys..kms">EncryptionKeyKMS</a> |KMS managed encryption key.  | |
 |`tpm` |<a href="#RawVolumeConfig.encryption.keys..tpm">EncryptionKeyTPM</a> |Enable TPM based disk encryption.  | |
+|`tang` |<a href="#RawVolumeConfig.encryption.keys..tang">EncryptionKeyTang</a> |Seal a locally generated passphrase on the node using Tang network-bound encryption.  | |
 |`lockToState` |bool |Lock the disk encryption key to the random salt stored in the STATE partition. This is useful to prevent the volume from being unlocked if STATE partition is compromised or replaced. It is recommended to use this option with TPM disk encryption for non-STATE volumes.  | |
 
 
@@ -262,6 +263,23 @@ EncryptionKeyTPMOptions represents the options for TPM-based key protection.
 |`pcrs` |[]int |List of PCRs to bind the key to. If not set, defaults to PCR 7, can be disabled by passing an empty list.  | |
 
 
+
+
+
+
+
+
+#### tang {#RawVolumeConfig.encryption.keys..tang}
+
+EncryptionKeyTang configures local encryption and recovery using a Tang server.
+
+
+
+
+| Field | Type | Description | Value(s) |
+|-------|------|-------------|----------|
+|`url` |string |HTTP or HTTPS base URL of the Tang server reachable at unlock time.  | |
+|`thumbprint` |string |Trusted Tang signing key thumbprint for enrollment, obtained out of band. Use the unpadded base64url encoding of the SHA-256 JWK thumbprint.  | |
 
 
 
