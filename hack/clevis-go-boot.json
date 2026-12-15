@@ -1,0 +1,43 @@
+{
+  "scope": "Recovery of existing native Tang tokens in an isolated Talos v1.13.13 amd64 QEMU direct boot with a read-only backing disk and no bootstrap source.",
+  "binary_sha256": "a81cb0e2a8f09540200697cb1977a75b537fa25ab151fd4ffcf45a0b742b4874",
+  "initramfs_sha256": "fcec9d5fef4e9dc7b114c611ebb32e3b4916b10cf539f3f83fffd8b1320cb0a8",
+  "go_dependency_replacement": "./tools/third_party/clevis.go",
+  "version_sha": "461066ef-clevis-go",
+  "elapsed_seconds": 118.5,
+  "outage_seconds": 60.2,
+  "denied_rec_post": 7,
+  "successful_rec_post": 2,
+  "advertisement_requests": 0,
+  "restoration_to_both_open_s": 21.6,
+  "outage_end_to_first_HTTP_200_s": 11.6,
+  "jwk_fields": [
+    "alg",
+    "crv",
+    "kty",
+    "x",
+    "y"
+  ],
+  "config_source": "state",
+  "overlay_allocated_bytes": 4792320,
+  "headers": {
+    "STATE": {
+      "same_luks2_metadata_bytes": true,
+      "keyslots": [
+        "0"
+      ],
+      "token": "sideroTang",
+      "jwe_sha256": "f6b0f26441a8eea2fe40e14c918637b51df776f61438d1beaa537e433c8ec6a3"
+    },
+    "EPHEMERAL": {
+      "same_luks2_metadata_bytes": true,
+      "keyslots": [
+        "0"
+      ],
+      "token": "sideroTang",
+      "jwe_sha256": "a92b40b85a2325c1d855eb6405826c7e6fcaf8474ffffd655368e985ce2a5b0c"
+    }
+  },
+  "runtime_source_commit": "461640c4966350ad356577a73e704d3c6ee5314b",
+  "previous_native_branch_commit": "bd91d4b1e4a4c8877c70d7fa4945c945f4e224d4"
+}
